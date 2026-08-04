@@ -17,19 +17,9 @@ PopFunc is a **BEAST2** package that enables Bayesian inference of parametric po
 3. [Bayesian Model Averaging (BMA) Setup & Basic Usage](./docs/Bayesian_Model_Averaging_Setup.md)
    - How to configure model indicators, enable multiple parametric growth models, and interpret outputs.
 
-6. [Examples & Tutorials](./docs/Examples_and_Tutorials.md)  
+4. [Examples & Tutorials](./docs/Examples_and_Tutorials.md)
    - Step-by-step demonstrations, scripts, and recommended workflows for applying PopFunc to real or simulated data.
-
-7. [References](./docs/references.md)  
-   - Cited works, recommended reading, and relevant publications for further study.
 
 If you have any questions or need further help, feel free to check out the [BEAST Users Google Group](https://groups.google.com/g/beast-users).
 
 Enjoy exploring **PopFunc**!
-
-
-
-
-
-
-

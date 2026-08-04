@@ -4,10 +4,7 @@ target/
 !**/src/test/**/target/
 
 ### IntelliJ IDEA ###
-IntelliJ/.idea/modules.xml
-IntelliJ/.idea/jarRepositories.xml
-IntelliJ/.idea/compiler.xml
-IntelliJ/.idea/libraries/
+.idea/
 *.iws
 *.iml
 *.ipr

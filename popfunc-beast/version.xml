@@ -1,5 +1,5 @@
 <package name='popfunc' version='0.0.1'>
-    <!-- phylonco beast -->
+    <!-- popfunc beast -->
     <depends on='BEAST.base' atleast='2.7.7'/>
     <depends on='BEAST.app' atleast='2.7.7'/>
     <depends on='BEASTLabs' atleast='2.0.2'/>
@@ -12,7 +12,6 @@
         <provider classname="popfunc.beast.evolution.populationmodel.GompertzGrowth_t50"/>
         <provider classname="popfunc.beast.evolution.populationmodel.ConstantGrowth"/>
         <provider classname="popfunc.beast.evolution.populationmodel.StochasticVariableSelection"/>
-        <provider classname="popfunc.beast.evolution.populationmodel.ExponentialToConstant"/>
         <provider classname="popfunc.beast.evolution.populationmodel.Cons_Exp_ConsGrowth"/>
         <provider classname="popfunc.beast.evolution.populationmodel.ExpansionGrowth"/>
     </service>
