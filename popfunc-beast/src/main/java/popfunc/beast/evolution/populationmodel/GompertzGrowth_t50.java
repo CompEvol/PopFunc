@@ -1,16 +1,19 @@
 package popfunc.beast.evolution.populationmodel;
 
 import beast.base.core.*;
-import beast.base.evolution.operator.kernel.AdaptableVarianceMultivariateNormalOperator;
 import beast.base.evolution.tree.Tree;
 import beast.base.evolution.tree.coalescent.PopulationFunction;
-import beast.base.inference.operator.UpDownOperator;
-import beast.base.inference.operator.kernel.Transform;
-import beast.base.inference.parameter.IntegerParameter;
-import beast.base.inference.parameter.RealParameter;
-import org.apache.commons.math3.analysis.UnivariateFunction;
-import org.apache.commons.math3.analysis.integration.IterativeLegendreGaussIntegrator;
-import org.apache.commons.math3.exception.TooManyEvaluationsException;
+import beast.base.spec.domain.NonNegativeInt;
+import beast.base.spec.domain.NonNegativeReal;
+import beast.base.spec.domain.PositiveReal;
+import beast.base.spec.evolution.operator.AdaptableVarianceMultivariateNormalOperator;
+import beast.base.spec.evolution.operator.UpDownOperator;
+import beast.base.spec.inference.operator.Transform;
+import beast.base.spec.type.IntScalar;
+import beast.base.spec.type.RealScalar;
+import org.apache.commons.math4.legacy.analysis.UnivariateFunction;
+import org.apache.commons.math4.legacy.analysis.integration.IterativeLegendreGaussIntegrator;
+import org.apache.commons.math4.legacy.exception.TooManyEvaluationsException;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -39,31 +42,31 @@ public class GompertzGrowth_t50 extends PopulationFunction.Abstract implements L
     // -----------------------------------------------------------------------
     // Inputs
     // -----------------------------------------------------------------------
-    final public Input<Function> t50Input = new Input<>(
+    final public Input<RealScalar<? extends NonNegativeReal>> t50Input = new Input<>(
             "t50",
             "Time at which population is half of carrying capacity (NInfinity).",
             Input.Validate.REQUIRED
     );
 
-    final public Input<Function> bInput = new Input<>(
+    final public Input<RealScalar<? extends PositiveReal>> bInput = new Input<>(
             "b",
             "Gompertz growth rate (> 0).",
             Input.Validate.REQUIRED
     );
 
-    final public Input<Function> NInfinityInput = new Input<>(
+    final public Input<RealScalar<? extends PositiveReal>> NInfinityInput = new Input<>(
             "NInfinity",
             "Carrying capacity of the Gompertz model (must be >0).",
             Input.Validate.REQUIRED
     );
 
-    final public Input<Function> NAInput = new Input<>(
+    final public Input<RealScalar<? extends PositiveReal>> NAInput = new Input<>(
             "NA",
             "Ancestral population size (>=0). If I_na=1 and NA>0, use a baseline offset.",
             Input.Validate.OPTIONAL
     );
 
-    final public Input<IntegerParameter> indicatorParameterInput = new Input<>(
+    final public Input<IntScalar<? extends NonNegativeInt>> indicatorParameterInput = new Input<>(
             "I_na",
             "Indicator parameter: 0 or 1. If 1 and NA>0 => use NA; otherwise ignore.",
             Input.Validate.OPTIONAL
@@ -72,61 +75,29 @@ public class GompertzGrowth_t50 extends PopulationFunction.Abstract implements L
     // No local booleans or N0 fields stored: we do "lazy" checking in getPopSize().
     // This ensures MCMC changes to I_na or NA are recognized on each call.
 
-    @Override
-    public void initAndValidate() {
-        // 1) Basic bounds
-        if (t50Input.get() instanceof RealParameter) {
-            RealParameter t50Param = (RealParameter) t50Input.get();
-            t50Param.setBounds(Math.max(0.0, t50Param.getLower()), t50Param.getUpper());
-        }
-        if (bInput.get() instanceof RealParameter) {
-            RealParameter bParam = (RealParameter) bInput.get();
-            bParam.setBounds(Math.max(0.0, bParam.getLower()), bParam.getUpper());
-        }
-        if (NInfinityInput.get() instanceof RealParameter) {
-            RealParameter niParam = (RealParameter) NInfinityInput.get();
-            niParam.setBounds(Math.max(0.0, niParam.getLower()), niParam.getUpper());
-        }
-
-        // 2) If NA is provided, ensure >=0.
-        if (NAInput.get() instanceof RealParameter) {
-            RealParameter naParam = (RealParameter) NAInput.get();
-            naParam.setBounds(Math.max(0.0, naParam.getLower()), naParam.getUpper());
-        }
-
-        // 3) If I_na is provided, clamp it to [0,1].
-        if (indicatorParameterInput.get() != null) {
-            IntegerParameter iNaParam = indicatorParameterInput.get();
-            iNaParam.setInputValue("lower", 0);
-            iNaParam.setInputValue("upper", 1);
-            int val = iNaParam.getValue();
-            if (val < 0) {
-                iNaParam.setValue(0);
-            } else if (val > 1) {
-                iNaParam.setValue(1);
-            }
-        }
-    }
+    // bounds (t50/b/NInfinity/NA >= 0, I_na >= 0) are now enforced by the domain
+    // (PositiveReal / NonNegativeInt) of whatever param is plugged in; the I_na <= 1
+    // upper-bound constraint is no longer expressible here
 
     /**
      * Returns the time t50 (>= 0).
      */
     public double getT50() {
-        return t50Input.get().getArrayValue();
+        return t50Input.get().get();
     }
 
     /**
      * Returns the Gompertz growth rate b (>= 0).
      */
     public double getGrowthRate() {
-        return bInput.get().getArrayValue();
+        return bInput.get().get();
     }
 
     /**
      * Returns NInfinity, the carrying capacity.
      */
     public double getNInfinity() {
-        return NInfinityInput.get().getArrayValue();
+        return NInfinityInput.get().get();
     }
 
     /**
@@ -134,7 +105,7 @@ public class GompertzGrowth_t50 extends PopulationFunction.Abstract implements L
      */
     private double getRawNA() {
         if (NAInput.get() != null) {
-            return NAInput.get().getArrayValue();
+            return NAInput.get().get();
         }
         return 0.0;
     }
@@ -146,7 +117,7 @@ public class GompertzGrowth_t50 extends PopulationFunction.Abstract implements L
         if (indicatorParameterInput.get() == null) {
             return 0;
         }
-        return indicatorParameterInput.get().getValue();
+        return indicatorParameterInput.get().get();
     }
 
     /**

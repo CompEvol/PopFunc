@@ -1,7 +1,7 @@
 package popfunc.lphybeast.tobeast.values;
 
-import beast.base.inference.parameter.IntegerParameter;
-import beast.base.inference.parameter.RealParameter;
+import beast.base.spec.inference.parameter.IntScalarParam;
+import beast.base.spec.type.RealScalar;
 import lphy.base.evolution.coalescent.populationmodel.GompertzPopulationFunction_f0;
 import lphy.base.evolution.coalescent.populationmodel.GompertzPopulation_f0;
 import lphy.core.model.Value;
@@ -16,17 +16,14 @@ import popfunc.beast.evolution.populationmodel.GompertzGrowth_f0;
  */
 public class Gompertz_f0ToBEAST implements ValueToBEAST<GompertzPopulation_f0, GompertzGrowth_f0> {
 
-    private static final int I_NA_LOWER_BOUND = 0;
-    private static final int I_NA_UPPER_BOUND = 1;
-
     @Override
     public GompertzGrowth_f0 valueToBEAST(Value<GompertzPopulation_f0> lphyPopFuncVal, BEASTContext context) {
 
         GompertzPopulationFunction_f0 gen = (GompertzPopulationFunction_f0) lphyPopFuncVal.getGenerator();
 
-        RealParameter f0Param = context.getAsRealParameter(gen.getF0());
-        RealParameter bParam  = context.getAsRealParameter(gen.getB());
-        RealParameter N0Param = context.getAsRealParameter(gen.getN0());
+        RealScalar<?> f0Param = context.getAsRealScalar(gen.getF0());
+        RealScalar<?> bParam  = context.getAsRealScalar(gen.getB());
+        RealScalar<?> N0Param = context.getAsRealScalar(gen.getN0());
 
         GompertzGrowth_f0 beastPopFunc = new GompertzGrowth_f0();
         beastPopFunc.setInputValue("f0", f0Param);
@@ -35,14 +32,16 @@ public class Gompertz_f0ToBEAST implements ValueToBEAST<GompertzPopulation_f0, G
 
         Value<Double> naValue = gen.getNA();
         if (naValue != null && naValue.value() != null && naValue.value() > 0.0) {
-            RealParameter NAParam = context.getAsRealParameter(naValue);
+            RealScalar<?> NAParam = context.getAsRealScalar(naValue);
             beastPopFunc.setInputValue("NA", NAParam);
         }
 
+        // I_na was already converted to an IntScalarParam by the default IntegerValueToBEAST
+        // (registered in context before this converter runs); retrieve that object directly
+        // rather than coercing to Real, so the beast-base Input stays Int-typed.
         Value<Integer> iNaValue = gen.getI_na();
         if (iNaValue != null && iNaValue.value() != null) {
-            IntegerParameter iNaParam = context.getAsIntegerParameter(iNaValue);
-            setIntegerParamBounds(iNaParam, I_NA_LOWER_BOUND, I_NA_UPPER_BOUND);
+            IntScalarParam<?> iNaParam = (IntScalarParam<?>) context.getBEASTObject(iNaValue);
             beastPopFunc.setInputValue("I_na", iNaParam);
         }
 
@@ -50,18 +49,6 @@ public class Gompertz_f0ToBEAST implements ValueToBEAST<GompertzPopulation_f0, G
         ValueToParameter.setID(beastPopFunc, lphyPopFuncVal);
 
         return beastPopFunc;
-    }
-
-    private void setIntegerParamBounds(IntegerParameter param, int lowerBound, int upperBound) {
-        param.setInputValue("lower", lowerBound);
-        param.setInputValue("upper", upperBound);
-
-        int currentValue = param.getValue();
-        if (currentValue < lowerBound) {
-            param.setValue(lowerBound);
-        } else if (currentValue > upperBound) {
-            param.setValue(upperBound);
-        }
     }
 
     @Override

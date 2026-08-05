@@ -2,7 +2,8 @@ package popfunc.beast.evolution.populationmodel;
 
 import beast.base.core.*;
 import beast.base.evolution.tree.coalescent.PopulationFunction;
-import beast.base.inference.parameter.RealParameter;
+import beast.base.spec.domain.PositiveReal;
+import beast.base.spec.type.RealScalar;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -10,22 +11,16 @@ import java.util.List;
 
 @Description("Coalescent intervals for a constant population.")
 public class ConstantGrowth extends PopulationFunction.Abstract implements Loggable {
-    final public Input<Function> popSizeParameterInput = new Input<>("N0",
+    final public Input<RealScalar<? extends PositiveReal>> popSizeParameterInput = new Input<>("N0",
             "present-day population size (defaults to 1.0). ");
 
-    @Override
-    public void initAndValidate() {
-        if (popSizeParameterInput.get() != null && popSizeParameterInput.get() instanceof RealParameter) {
-            RealParameter param = (RealParameter) popSizeParameterInput.get();
-            param.setBounds(Math.max(0.0, param.getLower()), param.getUpper());
-        }
-    }
+    // bounds are now enforced by the domain (PositiveReal) of whatever RealScalarParam is plugged in
 
     /**
      * @return constant population size.
      */
     public double getN0() {
-        return popSizeParameterInput.get().getArrayValue();
+        return popSizeParameterInput.get().get();
     }
 
     /**

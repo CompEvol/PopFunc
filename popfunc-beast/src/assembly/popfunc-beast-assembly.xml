@@ -1,60 +1,43 @@
 <assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
           xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0 http://maven.apache.org/xsd/assembly-2.2.0.xsd">
-    <id>popfunc-beast-assembly</id>
+    <id>beast-package</id>
     <formats>
-        <format>dir</format>
         <format>zip</format>
     </formats>
     <includeBaseDirectory>false</includeBaseDirectory>
-    <!--    <baseDirectory>${project.artifactId}-${project.version}</baseDirectory>-->
 
-    <moduleSets>
-        <moduleSet>
-            <useAllReactorProjects>true</useAllReactorProjects>
-            <includes>
-                <include>io.github.linguaphylo:popfunc-beast</include>
-            </includes>
-
-            <sources>
-                <includeModuleDirectory>false</includeModuleDirectory>
-                <fileSets>
-                    <fileSet>
-                        <outputDirectory>src/${module.artifactId}</outputDirectory>
-                        <excludes>
-                            <exclude>${project.build.directory}/**</exclude>
-                            <exclude>**/target/**</exclude>
-                            <exclude>**/lib/**</exclude>
-                        </excludes>
-                    </fileSet>
-                </fileSets>
-            </sources>
-        </moduleSet>
-    </moduleSets>
-<!--    <fileSets>-->
-<!--        <fileSet>-->
-<!--            <directory>../examples</directory>-->
-<!--            <outputDirectory>examples</outputDirectory>-->
-<!--            <excludes>-->
-<!--                <exclude>test_read_count_model.xml</exclude>-->
-<!--            </excludes>-->
-<!--        </fileSet>-->
-<!--    </fileSets>-->
+    <!-- version.xml from project root -->
     <files>
         <file>
-            <source>version.xml</source>
+            <source>${project.basedir}/version.xml</source>
+            <outputDirectory>/</outputDirectory>
+        </file>
+        <!-- Source JAR at top level (BEAST convention: PKG_NAME.src.jar) -->
+        <file>
+            <source>${project.build.directory}/${project.build.finalName}-sources.jar</source>
+            <destName>${beast.pkg.name}.src.jar</destName>
+            <outputDirectory>/</outputDirectory>
         </file>
     </files>
+
+    <!-- Module JAR only (BEAST core and its transitive deps are provided by the runtime) -->
     <dependencySets>
-        <!-- Dependency set for lphybeast with useTransitiveDependencies set to false -->
         <dependencySet>
             <outputDirectory>/lib</outputDirectory>
+            <useProjectArtifact>true</useProjectArtifact>
+            <scope>runtime</scope>
             <includes>
                 <include>io.github.linguaphylo:popfunc-beast</include>
             </includes>
-            <useTransitiveDependencies>false</useTransitiveDependencies>
         </dependencySet>
-
     </dependencySets>
 
+    <fileSets>
+        <!-- examples/ -->
+        <fileSet>
+            <directory>${project.basedir}/../examples</directory>
+            <outputDirectory>/examples</outputDirectory>
+        </fileSet>
+    </fileSets>
 </assembly>

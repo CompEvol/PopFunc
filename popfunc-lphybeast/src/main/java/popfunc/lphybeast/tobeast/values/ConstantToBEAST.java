@@ -1,6 +1,6 @@
 package popfunc.lphybeast.tobeast.values;
 
-import beast.base.inference.parameter.RealParameter;
+import beast.base.spec.type.RealScalar;
 import lphy.base.evolution.coalescent.populationmodel.ConstantPopulation;
 import lphy.base.evolution.coalescent.populationmodel.ConstantPopulationFunction;
 import lphy.core.model.Value;
@@ -18,7 +18,7 @@ public class ConstantToBEAST implements ValueToBEAST<ConstantPopulation, Constan
         ConstantPopulationFunction gen = (ConstantPopulationFunction) lphyPopFuncVal.getGenerator();
 
 
-        RealParameter N0Param = context.getAsRealParameter(gen.getN0());
+        RealScalar<?> N0Param = context.getAsRealScalar(gen.getN0());
 
         beastPopFunc = new ConstantGrowth();
 

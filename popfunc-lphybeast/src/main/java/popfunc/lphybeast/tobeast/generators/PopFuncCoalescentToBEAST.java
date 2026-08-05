@@ -1,10 +1,10 @@
 package popfunc.lphybeast.tobeast.generators;
 
 import beast.base.core.BEASTInterface;
-import beast.base.evolution.operator.kernel.AdaptableVarianceMultivariateNormalOperator;
 import beast.base.evolution.tree.Tree;
 import beast.base.evolution.tree.TreeIntervals;
-import beast.base.inference.operator.UpDownOperator;
+import beast.base.spec.evolution.operator.AdaptableVarianceMultivariateNormalOperator;
+import beast.base.spec.evolution.operator.UpDownOperator;
 import lphy.base.evolution.coalescent.PopulationFunction;
 import lphy.base.evolution.coalescent.PopulationFunctionCoalescent;
 import lphy.base.evolution.coalescent.populationmodel.SVSPopulation;

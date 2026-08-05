@@ -1,7 +1,7 @@
 package popfunc.lphybeast.tobeast.values;
 
-import beast.base.inference.parameter.IntegerParameter;
-import beast.base.inference.parameter.RealParameter;
+import beast.base.spec.inference.parameter.IntScalarParam;
+import beast.base.spec.type.RealScalar;
 import lphy.base.evolution.coalescent.populationmodel.ExponentialPopulation;
 import lphy.base.evolution.coalescent.populationmodel.ExponentialPopulationFunction;
 import lphy.core.model.Value;
@@ -15,17 +15,13 @@ import popfunc.beast.evolution.populationmodel.ExponentialGrowth;
  */
 public class ExponentialToBEAST implements ValueToBEAST<ExponentialPopulation, ExponentialGrowth> {
 
-    // Optionally define constants for bounds
-    private static final int I_NA_LOWER_BOUND = 0;
-    private static final int I_NA_UPPER_BOUND = 1;
-
     @Override
     public ExponentialGrowth valueToBEAST(Value<ExponentialPopulation> lphyPopFuncVal, BEASTContext context) {
 
         ExponentialPopulationFunction gen = (ExponentialPopulationFunction) lphyPopFuncVal.getGenerator();
 
-        RealParameter growthRateParam = context.getAsRealParameter(gen.getGrowthRate());
-        RealParameter n0Param = context.getAsRealParameter(gen.getN0());
+        RealScalar<?> growthRateParam = context.getAsRealScalar(gen.getGrowthRate());
+        RealScalar<?> n0Param = context.getAsRealScalar(gen.getN0());
 
         ExponentialGrowth beastPopFunc = new ExponentialGrowth();
 
@@ -34,13 +30,15 @@ public class ExponentialToBEAST implements ValueToBEAST<ExponentialPopulation, E
 
         Value<Double> naValue = gen.getNA();
         if (naValue != null && naValue.value() != null && naValue.value() > 0.0) {
-            RealParameter NAParam = context.getAsRealParameter(naValue);
+            RealScalar<?> NAParam = context.getAsRealScalar(naValue);
             beastPopFunc.setInputValue("NA", NAParam);
         }
 
+        // I_na was already converted to an IntScalarParam by the default IntegerValueToBEAST
+        // (registered in context before this converter runs); retrieve that object directly
+        // rather than coercing to Real, so the beast-base Input stays Int-typed.
         Value<Integer> iNaValue = gen.getI_na();
-        IntegerParameter iNaParam = context.getAsIntegerParameter(iNaValue);
-        setIntegerParamBounds(iNaParam, I_NA_LOWER_BOUND, I_NA_UPPER_BOUND);
+        IntScalarParam<?> iNaParam = (IntScalarParam<?>) context.getBEASTObject(iNaValue);
 
         beastPopFunc.setInputValue("I_na", iNaParam);
 
@@ -49,19 +47,6 @@ public class ExponentialToBEAST implements ValueToBEAST<ExponentialPopulation, E
         ValueToParameter.setID(beastPopFunc, lphyPopFuncVal);
 
         return beastPopFunc;
-    }
-
-
-    private void setIntegerParamBounds(IntegerParameter param, int lowerBound, int upperBound) {
-        param.setInputValue("lower", lowerBound);
-        param.setInputValue("upper", upperBound);
-
-        int currentValue = param.getValue();
-        if (currentValue < lowerBound) {
-            param.setValue(lowerBound);
-        } else if (currentValue > upperBound) {
-            param.setValue(upperBound);
-        }
     }
 
     @Override

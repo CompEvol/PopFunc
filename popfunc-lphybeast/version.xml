@@ -1,15 +1,8 @@
-<package name='popfunc.lphybeast' version='0.0.1'>
-    <!-- popfunc lphybeast -->
-    <depends on='popfunc' atleast='0.0.1'/>
-    <depends on='lphybeast' atleast='1.2.1'/>
+<package name='popfunc-lphybeast' version='0.1.0'>
+    <depends on='popfunc' atleast='0.1.0'/>
+    <depends on='lphybeast' atleast='1.4.0'/>
 
-    <!-- add BEAST2 service below  -->
-    <service type="beast.base.core.BEASTInterface">
-<!-- any ? -->
-    </service>
-
-    <!-- add lphybeast ext below  -->
-    <service type="lphybeast.spi.LPhyBEASTExt">
+    <service type="lphybeast.spi.LPhyBEASTMapping">
         <provider classname="popfunc.lphybeast.spi.LBPopfunc"/>
     </service>
 </package>

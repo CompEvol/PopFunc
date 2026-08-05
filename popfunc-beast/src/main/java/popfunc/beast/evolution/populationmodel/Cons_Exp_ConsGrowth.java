@@ -3,6 +3,9 @@ package popfunc.beast.evolution.populationmodel;
 
 import beast.base.core.*;
 import beast.base.evolution.tree.coalescent.PopulationFunction;
+import beast.base.spec.domain.NonNegativeReal;
+import beast.base.spec.domain.PositiveReal;
+import beast.base.spec.type.RealScalar;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -13,27 +16,27 @@ import java.util.List;
  */
 @Description("Cons_Exp_Cons exponential growth population model without N0 as an independent parameter.")
 public class Cons_Exp_ConsGrowth extends PopulationFunction.Abstract implements Loggable {
-    final public Input<Function> tauInput = new Input<>("tau",
+    final public Input<RealScalar<? extends NonNegativeReal>> tauInput = new Input<>("tau",
             "Time before which population size is constant.", Input.Validate.REQUIRED);
-    final public Input<Function> rInput = new Input<>("r",
+    final public Input<RealScalar<? extends PositiveReal>> rInput = new Input<>("r",
             "The exponential growth rate of the population.", Input.Validate.REQUIRED);
-    final public Input<Function> NCInput = new Input<>("NC",
+    final public Input<RealScalar<? extends PositiveReal>> NCInput = new Input<>("NC",
             "Current effective population size after time x.", Input.Validate.REQUIRED);
-    final public Input<Function> xInput = new Input<>("x",
+    final public Input<RealScalar<? extends NonNegativeReal>> xInput = new Input<>("x",
             "Transition point time at which growth starts.", Input.Validate.REQUIRED);
 
     private double N0;
 
     @Override
     public void initAndValidate() {
-        double NC = NCInput.get().getArrayValue();
-        double r = rInput.get().getArrayValue();
-        double tau = tauInput.get().getArrayValue();
+        double NC = NCInput.get().get();
+        double r = rInput.get().get();
+        double tau = tauInput.get().get();
         double x;
 
         // Loop until we get a valid x within the range [0, tau]
         do {
-            x = xInput.get().getArrayValue();
+            x = xInput.get().get();
 
             // Logging or printing a warning to indicate retrying (optional)
             if (x < 0 || x > tau) {
@@ -78,10 +81,10 @@ public class Cons_Exp_ConsGrowth extends PopulationFunction.Abstract implements 
 
     @Override
     public double getPopSize(double t) {
-        double tau = tauInput.get().getArrayValue();
-        double r = rInput.get().getArrayValue();
-        double NC = NCInput.get().getArrayValue();
-        double x = xInput.get().getArrayValue();
+        double tau = tauInput.get().get();
+        double r = rInput.get().get();
+        double NC = NCInput.get().get();
+        double x = xInput.get().get();
 
         if (t <= x) {
             return NC;
@@ -94,10 +97,10 @@ public class Cons_Exp_ConsGrowth extends PopulationFunction.Abstract implements 
 
     @Override
     public double getIntensity(double t) {
-        double tau = tauInput.get().getArrayValue();
-        double r = rInput.get().getArrayValue();
-        double NC = NCInput.get().getArrayValue();
-        double x = xInput.get().getArrayValue();
+        double tau = tauInput.get().get();
+        double r = rInput.get().get();
+        double NC = NCInput.get().get();
+        double x = xInput.get().get();
 
         if (t <= x) {
             return t / NC;
@@ -126,10 +129,10 @@ public class Cons_Exp_ConsGrowth extends PopulationFunction.Abstract implements 
 
     @Override
     public void log(long step, PrintStream printStream) {
-        double NC = NCInput.get().getArrayValue();
-        double r = rInput.get().getArrayValue();
-        double tau = tauInput.get().getArrayValue();
-        double x = xInput.get().getArrayValue();
+        double NC = NCInput.get().get();
+        double r = rInput.get().get();
+        double tau = tauInput.get().get();
+        double x = xInput.get().get();
 
         // Calculate N0 each time to ensure consistency in logging.
         double computedN0 = NC * Math.exp(-r * (tau - x));

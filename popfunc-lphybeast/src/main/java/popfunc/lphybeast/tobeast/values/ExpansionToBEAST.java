@@ -1,7 +1,7 @@
 package popfunc.lphybeast.tobeast.values;
 
-import beast.base.inference.parameter.IntegerParameter;
-import beast.base.inference.parameter.RealParameter;
+import beast.base.spec.inference.parameter.IntScalarParam;
+import beast.base.spec.type.RealScalar;
 import lphy.base.evolution.coalescent.populationmodel.ExpansionPopulation;
 import lphy.base.evolution.coalescent.populationmodel.ExpansionPopulationFunction;
 import lphy.core.model.Value;
@@ -16,24 +16,22 @@ import popfunc.beast.evolution.populationmodel.ExpansionGrowth;
  */
 public class ExpansionToBEAST implements ValueToBEAST<ExpansionPopulation, ExpansionGrowth> {
 
-    // If you want to fix the I_na bounds:
-    private static final int I_NA_LOWER_BOUND = 0;
-    private static final int I_NA_UPPER_BOUND = 1;
-
     @Override
     public ExpansionGrowth valueToBEAST(Value<ExpansionPopulation> lphyPopFuncVal, BEASTContext context) {
 
         ExpansionPopulationFunction gen = (ExpansionPopulationFunction) lphyPopFuncVal.getGenerator();
 
-        RealParameter NCParam = context.getAsRealParameter(gen.getNC());
-        RealParameter NAParam = context.getAsRealParameter(gen.getNA());
-        RealParameter rParam  = context.getAsRealParameter(gen.getR());
-        RealParameter xParam  = context.getAsRealParameter(gen.getX());
+        RealScalar<?> NCParam = context.getAsRealScalar(gen.getNC());
+        RealScalar<?> NAParam = context.getAsRealScalar(gen.getNA());
+        RealScalar<?> rParam  = context.getAsRealScalar(gen.getR());
+        RealScalar<?> xParam  = context.getAsRealScalar(gen.getX());
 
-        IntegerParameter iNaParam = null;
+        // I_na was already converted to an IntScalarParam by the default IntegerValueToBEAST
+        // (registered in context before this converter runs); retrieve that object directly
+        // rather than coercing to Real, so the beast-base Input stays Int-typed.
+        IntScalarParam<?> iNaParam = null;
         if (gen.getI_na() != null && gen.getI_na().value() != null) {
-            iNaParam = context.getAsIntegerParameter(gen.getI_na());
-            setIntegerParamBounds(iNaParam, I_NA_LOWER_BOUND, I_NA_UPPER_BOUND);
+            iNaParam = (IntScalarParam<?>) context.getBEASTObject(gen.getI_na());
         }
 
         ExpansionGrowth beastPopFunc = new ExpansionGrowth();
@@ -53,21 +51,6 @@ public class ExpansionToBEAST implements ValueToBEAST<ExpansionPopulation, Expan
         ValueToParameter.setID(beastPopFunc, lphyPopFuncVal);
 
         return beastPopFunc;
-    }
-
-    /**
-     * Helper method to ensure iNaParam is between 0 and 1
-     */
-    private void setIntegerParamBounds(IntegerParameter param, int lowerBound, int upperBound) {
-        param.setInputValue("lower", lowerBound);
-        param.setInputValue("upper", upperBound);
-
-        int currentValue = param.getValue();
-        if (currentValue < lowerBound) {
-            param.setValue(lowerBound);
-        } else if (currentValue > upperBound) {
-            param.setValue(upperBound);
-        }
     }
 
     @Override

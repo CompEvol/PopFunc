@@ -3,55 +3,74 @@
     <parent>
         <groupId>io.github.linguaphylo</groupId>
         <artifactId>popfunc-root</artifactId>
-        <version>${revision}</version>
+        <version>0.1.0</version>
     </parent>
 
+    <name>popfunc-lphybeast</name>
+    <description>LPhyBeast bridge for the PopFunc population growth function models</description>
     <artifactId>popfunc-lphybeast</artifactId>
-    <!-- popfunc-lphybeast version, it must be consisting with version.xml   -->
-    <version>${revision}</version>
+    <version>0.1.0-SNAPSHOT</version>
+
+    <properties>
+        <lphy.version>1.8.0-beta1</lphy.version>
+        <lphybeast.version>1.4.0-beta1</lphybeast.version>
+        <popfunc.beast.version>0.1.0-SNAPSHOT</popfunc.beast.version>
+    </properties>
 
     <dependencies>
         <dependency>
             <groupId>io.github.linguaphylo</groupId>
+            <artifactId>lphy</artifactId>
+            <version>${lphy.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.github.linguaphylo</groupId>
             <artifactId>lphybeast</artifactId>
-            <version>${lphybeast.vision}</version>
+            <version>${lphybeast.version}</version>
         </dependency>
 
         <dependency>
             <groupId>io.github.linguaphylo</groupId>
             <artifactId>popfunc-beast</artifactId>
-            <version>${project.version}</version>
+            <version>${popfunc.beast.version}</version>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>io.github.linguaphylo</groupId>-->
-<!--            <artifactId>popfunc-lphy</artifactId>-->
-<!--            <version>${project.version}</version>-->
-<!--        </dependency>-->
+
     </dependencies>
 
     <build>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-assembly-plugin</artifactId>
-                <version>3.7.1</version>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.15.0</version>
                 <configuration>
-                    <descriptors>
-                        <descriptor>src/assembly/popfunc-lphybeast-assembly.xml</descriptor>
-                    </descriptors>
-                    <outputDirectory>${project.build.directory}</outputDirectory>
-                    <appendAssemblyId>false</appendAssemblyId>
-                    <finalName>${project.artifactId}-${project.version}</finalName>
+                    <release>25</release>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.6.1</version>
                 <executions>
                     <execution>
-                        <id>make-assembly</id> <!-- this is used for inheritance merges -->
-                        <phase>package</phase> <!-- bind to the packaging phase -->
-                        <goals>
-                            <goal>single</goal>
-                        </goals>
+                        <goals><goal>properties</goal></goals>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.1.2</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <BEAST_PACKAGE_PATH>${io.github.linguaphylo:popfunc-beast:jar}</BEAST_PACKAGE_PATH>
+                    </systemPropertyVariables>
+                    <argLine>
+                        --add-reads popfunc.lphybeast=ALL-UNNAMED
+                        --add-reads lphy.beast=ALL-UNNAMED
+                    </argLine>
+                </configuration>
             </plugin>
         </plugins>
     </build>

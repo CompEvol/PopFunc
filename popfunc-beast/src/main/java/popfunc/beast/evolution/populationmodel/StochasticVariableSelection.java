@@ -6,7 +6,8 @@ import beast.base.core.Input;
 import beast.base.core.Loggable;
 import beast.base.evolution.tree.coalescent.PopulationFunction;
 import beast.base.inference.StateNode;
-import beast.base.inference.parameter.IntegerParameter;
+import beast.base.spec.domain.NonNegativeInt;
+import beast.base.spec.type.IntScalar;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -19,7 +20,7 @@ public class StochasticVariableSelection extends PopulationFunction.Abstract imp
     private static final Logger logger = Logger.getLogger(StochasticVariableSelection.class.getName());
 
     // Input for the indicator parameter to select the population model
-    public final Input<IntegerParameter> indicatorInput = new Input<>("indicator",
+    public final Input<IntScalar<? extends NonNegativeInt>> indicatorInput = new Input<>("indicator",
             "The indicator for selecting the population model.", Input.Validate.REQUIRED);
     // Input for the list of population models
     public final Input<List<PopulationFunction>> modelsInput = new Input<>("models",
@@ -33,18 +34,15 @@ public class StochasticVariableSelection extends PopulationFunction.Abstract imp
     // Initialization and validation method
     @Override
     public void initAndValidate() {
-        // Ensure the indicator parameter is within bounds
-        if (indicatorInput.get() != null && indicatorInput.get() instanceof IntegerParameter) {
-            IntegerParameter IParam = indicatorInput.get();
-            IParam.setBounds(Math.max(0, IParam.getLower()), Math.min(3, IParam.getUpper()));
-        }
+        // bounds (0 <= indicator) are now enforced by the domain (NonNegativeInt) of whatever
+        // param is plugged in; the upper=3 (models list size) clamp is no longer expressible here
 
         // Get the current indicator value
         selectModel();
     }
 
     private void selectModel() {
-        int indicator = indicatorInput.get().getValue();
+        int indicator = indicatorInput.get().get();
 
         // Get the list of population models
         List<PopulationFunction> modelsList = modelsInput.get();

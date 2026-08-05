@@ -1,6 +1,6 @@
 package popfunc.lphybeast.tobeast.values;
 
-import beast.base.inference.parameter.IntegerParameter;
+import beast.base.spec.inference.parameter.IntScalarParam;
 import lphy.base.evolution.coalescent.PopulationFunction;
 import lphy.base.evolution.coalescent.populationmodel.SVSPopulation;
 import lphy.base.evolution.coalescent.populationmodel.SVSPopulationFunction;
@@ -22,8 +22,11 @@ public class SVSPopulationFunctionToBEAST implements ValueToBEAST<SVSPopulation,
 
         SVSPopulationFunction gen = (SVSPopulationFunction) lphyPopFuncVal.getGenerator();
 
-        IntegerParameter indicatorParam = context.getAsIntegerParameter(gen.getIndicator());
-
+        // indicator was already converted to an IntScalarParam by the default IntegerValueToBEAST
+        // (registered in context before this converter runs); retrieve that object directly
+        // rather than coercing to Real, so the beast-base Input stays Int-typed. The upper bound
+        // (models.length - 1) is no longer expressible at construction time here.
+        IntScalarParam<?> indicatorParam = (IntScalarParam<?>) context.getBEASTObject(gen.getIndicator());
 
         Value<PopulationFunction[]> modelsValue = gen.getModels();
         Object[] modelsObjArray = modelsValue.value();
@@ -31,19 +34,6 @@ public class SVSPopulationFunctionToBEAST implements ValueToBEAST<SVSPopulation,
         PopulationFunction[] modelsArray = new PopulationFunction[modelsObjArray.length];
         for (int i = 0; i < modelsArray.length; i++) {
             modelsArray[i] = (PopulationFunction) modelsObjArray[i];
-        }
-
-        Integer lowerBound = 0;
-        Integer upperBound = modelsArray.length - 1;
-
-        indicatorParam.setInputValue("lower", lowerBound);
-        indicatorParam.setInputValue("upper", upperBound);
-
-        int currentValue = indicatorParam.getValue();
-        if (currentValue < lowerBound) {
-            indicatorParam.setValue(lowerBound);
-        } else if (currentValue > upperBound) {
-            indicatorParam.setValue(upperBound);
         }
 
         ArrayList<beast.base.evolution.tree.coalescent.PopulationFunction> modelFuncs = new ArrayList<>(modelsArray.length);

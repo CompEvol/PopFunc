@@ -2,10 +2,13 @@ package popfunc.beast.evolution.populationmodel;
 
 import beast.base.core.*;
 import beast.base.evolution.tree.coalescent.PopulationFunction;
-import beast.base.inference.parameter.IntegerParameter;
-import beast.base.inference.parameter.RealParameter;
-import org.apache.commons.math3.analysis.UnivariateFunction;
-import org.apache.commons.math3.analysis.integration.IterativeLegendreGaussIntegrator;
+import beast.base.spec.domain.NonNegativeInt;
+import beast.base.spec.domain.PositiveReal;
+import beast.base.spec.domain.Real;
+import beast.base.spec.type.IntScalar;
+import beast.base.spec.type.RealScalar;
+import org.apache.commons.math4.legacy.analysis.UnivariateFunction;
+import org.apache.commons.math4.legacy.analysis.integration.IterativeLegendreGaussIntegrator;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -29,62 +32,32 @@ import java.util.List;
 public class ExponentialGrowth extends PopulationFunction.Abstract implements Loggable {
 
     // Inputs for parameters
-    final public Input<Function> popSizeParameterInput = new Input<>(
+    final public Input<RealScalar<? extends PositiveReal>> popSizeParameterInput = new Input<>(
             "N0",
             "Present-day population size. Defaults to 1.0 if not specified.",
             Input.Validate.OPTIONAL
     );
 
-    final public Input<Function> growthRateParameterInput = new Input<>(
+    final public Input<RealScalar<? extends Real>> growthRateParameterInput = new Input<>(
             "GrowthRate",
             "Growth rate of the exponential model. A value of zero means constant population size.",
             Input.Validate.OPTIONAL
     );
 
-    final public Input<Function> ancestralPopulationParameterInput = new Input<>(
+    final public Input<RealScalar<? extends PositiveReal>> ancestralPopulationParameterInput = new Input<>(
             "NA",
             "Ancestral population size. Used only if I_na=1 and NA>0.",
             Input.Validate.OPTIONAL
     );
 
-    final public Input<IntegerParameter> indicatorParameterInput = new Input<>(
+    final public Input<IntScalar<? extends NonNegativeInt>> indicatorParameterInput = new Input<>(
             "I_na",
             "Indicator parameter: 0 or 1. If I_na=1 and NA>0, the ancestral population size will be used.",
             Input.Validate.OPTIONAL
     );
 
-    @Override
-    public void initAndValidate() {
-        // Ensure N0 is non-negative
-        if (popSizeParameterInput.get() instanceof RealParameter) {
-            RealParameter n0Param = (RealParameter) popSizeParameterInput.get();
-            n0Param.setBounds(Math.max(0.0, n0Param.getLower()), n0Param.getUpper());
-        }
-
-        // Ensure NA is non-negative
-        if (ancestralPopulationParameterInput.get() instanceof RealParameter) {
-            RealParameter naParam = (RealParameter) ancestralPopulationParameterInput.get();
-            naParam.setBounds(Math.max(0.0, naParam.getLower()), naParam.getUpper());
-        }
-
-        // Validate I_na parameter if provided
-        if (indicatorParameterInput.get() != null) {
-            IntegerParameter iNaParam = indicatorParameterInput.get();
-            final int lowerBound = 0;
-            final int upperBound = 1;
-
-            // Set the bounds and clamp current value
-            iNaParam.setInputValue("lower", lowerBound);
-            iNaParam.setInputValue("upper", upperBound);
-
-            int currentValue = iNaParam.getValue();
-            if (currentValue < lowerBound) {
-                iNaParam.setValue(lowerBound);
-            } else if (currentValue > upperBound) {
-                iNaParam.setValue(upperBound);
-            }
-        }
-    }
+    // bounds/clamping are now enforced by the domain (PositiveReal / NonNegativeInt) of whatever
+    // param is plugged in; the upper=1 clamp on I_na is no longer expressible here — TODO: check VectorElement usage
 
     /**
      * Retrieves the indicator I_na.
@@ -94,14 +67,14 @@ public class ExponentialGrowth extends PopulationFunction.Abstract implements Lo
         if (indicatorParameterInput.get() == null) {
             return 0.0;
         }
-        return indicatorParameterInput.get().getValue();
+        return indicatorParameterInput.get().get();
     }
 
     /**
      * Present-day population size N0.
      */
     public double getN0() {
-        return popSizeParameterInput.get() != null ? popSizeParameterInput.get().getArrayValue() : 1.0;
+        return popSizeParameterInput.get() != null ? popSizeParameterInput.get().get() : 1.0;
     }
 
     /**
@@ -111,7 +84,7 @@ public class ExponentialGrowth extends PopulationFunction.Abstract implements Lo
     public double getNA() {
         double naValue = 0.0;
         if (ancestralPopulationParameterInput.get() != null) {
-            naValue = ancestralPopulationParameterInput.get().getArrayValue();
+            naValue = ancestralPopulationParameterInput.get().get();
         }
         return getIndicatorValue() * naValue;
     }
@@ -120,7 +93,7 @@ public class ExponentialGrowth extends PopulationFunction.Abstract implements Lo
      * Exponential growth rate.
      */
     public double getGrowthRate() {
-        return growthRateParameterInput.get() != null ? growthRateParameterInput.get().getArrayValue() : 0.0;
+        return growthRateParameterInput.get() != null ? growthRateParameterInput.get().get() : 0.0;
     }
 
     /**

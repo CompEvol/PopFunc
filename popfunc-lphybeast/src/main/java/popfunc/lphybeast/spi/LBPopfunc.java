@@ -9,7 +9,7 @@ import lphy.base.evolution.tree.*;
 import lphy.core.model.Generator;
 import lphybeast.GeneratorToBEAST;
 import lphybeast.ValueToBEAST;
-import lphybeast.spi.LPhyBEASTExt;
+import lphybeast.spi.LPhyBEASTMapping;
 
 import popfunc.lphybeast.tobeast.generators.*;
 import popfunc.lphybeast.tobeast.values.*;
@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * to extend.
  * @author Walter Xie
  */
-public class LBPopfunc implements LPhyBEASTExt {
+public class LBPopfunc implements LPhyBEASTMapping {
 
     @Override
     public List<Class<? extends ValueToBEAST>> getValuesToBEASTs() {

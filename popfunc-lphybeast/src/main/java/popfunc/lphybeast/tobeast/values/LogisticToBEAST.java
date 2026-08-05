@@ -1,7 +1,6 @@
 package popfunc.lphybeast.tobeast.values;
 
-import beast.base.inference.parameter.IntegerParameter;
-import beast.base.inference.parameter.RealParameter;
+import beast.base.spec.type.RealScalar;
 import lphy.base.evolution.coalescent.populationmodel.LogisticPopulation;
 import lphy.base.evolution.coalescent.populationmodel.LogisticPopulationFunction;
 import lphy.core.model.Value;
@@ -15,19 +14,16 @@ import popfunc.beast.evolution.populationmodel.LogisticGrowth;
  */
 public class LogisticToBEAST implements ValueToBEAST<LogisticPopulation, LogisticGrowth> {
 
-    private static final int I_NA_LOWER_BOUND = 0;
-    private static final int I_NA_UPPER_BOUND = 1;
-
     @Override
     public LogisticGrowth valueToBEAST(Value<LogisticPopulation> lphyPopFuncVal, BEASTContext context) {
 
         // 1. Get the LogisticPopulationFunction generator from the LPhy Value
         LogisticPopulationFunction gen = (LogisticPopulationFunction) lphyPopFuncVal.getGenerator();
 
-        // 2. Convert LPhy parameters to BEAST RealParameters
-        RealParameter bParam = context.getAsRealParameter(gen.getB());
-        RealParameter carryingCapacityParam = context.getAsRealParameter(gen.getNCarryingCapacity());
-        RealParameter t50Param = context.getAsRealParameter(gen.getT50());
+        // 2. Convert LPhy parameters to BEAST spec scalars
+        RealScalar<?> bParam = context.getAsRealScalar(gen.getB());
+        RealScalar<?> carryingCapacityParam = context.getAsRealScalar(gen.getNCarryingCapacity());
+        RealScalar<?> t50Param = context.getAsRealScalar(gen.getT50());
 
         // 3. Create a new LogisticGrowth model in BEAST
         LogisticGrowth beastPopFunc = new LogisticGrowth();
@@ -40,15 +36,15 @@ public class LogisticToBEAST implements ValueToBEAST<LogisticPopulation, Logisti
         // 5. If NA > 0, convert and set it
         Value<Double> naValue = gen.getNA();
         if (naValue != null && naValue.value() != null && naValue.value() > 0.0) {
-            RealParameter naParam = context.getAsRealParameter(naValue);
+            RealScalar<?> naParam = context.getAsRealScalar(naValue);
             beastPopFunc.setInputValue("NA", naParam);
         }
 
-
+        // bounds (0<=I_na<=1) are enforced by domain in the beast-base class; upper bound
+        // is no longer expressible at construction time here, see popfunc-beast TODOs
         Value<Integer> iNaValue = gen.getI_na();
         if (iNaValue != null && iNaValue.value() != null) {
-            IntegerParameter iNaParam = context.getAsIntegerParameter(iNaValue);
-            setIntegerParamBounds(iNaParam, I_NA_LOWER_BOUND, I_NA_UPPER_BOUND);
+            RealScalar<?> iNaParam = context.getAsRealScalar(iNaValue);
             beastPopFunc.setInputValue("I_na", iNaParam);
         }
 
@@ -58,21 +54,6 @@ public class LogisticToBEAST implements ValueToBEAST<LogisticPopulation, Logisti
         ValueToParameter.setID(beastPopFunc, lphyPopFuncVal);
 
         return beastPopFunc;
-    }
-
-    /**
-     * A helper method to clamp an IntegerParameter between lowerBound and upperBound.
-     */
-    private void setIntegerParamBounds(IntegerParameter param, int lowerBound, int upperBound) {
-        param.setInputValue("lower", lowerBound);
-        param.setInputValue("upper", upperBound);
-
-        int currentValue = param.getValue();
-        if (currentValue < lowerBound) {
-            param.setValue(lowerBound);
-        } else if (currentValue > upperBound) {
-            param.setValue(upperBound);
-        }
     }
 
     @Override

@@ -2,11 +2,12 @@ package popfunc.beast.evolution.populationmodel;
 
 import beast.base.core.*;
 import beast.base.evolution.tree.coalescent.PopulationFunction;
-import beast.base.inference.parameter.IntegerParameter;
-import beast.base.inference.parameter.RealParameter;
-import org.apache.commons.math3.analysis.UnivariateFunction;
-import org.apache.commons.math3.analysis.integration.IterativeLegendreGaussIntegrator;
-import org.apache.commons.math3.exception.TooManyEvaluationsException;
+import beast.base.spec.domain.NonNegativeReal;
+import beast.base.spec.domain.PositiveReal;
+import beast.base.spec.type.RealScalar;
+import org.apache.commons.math4.legacy.analysis.UnivariateFunction;
+import org.apache.commons.math4.legacy.analysis.integration.IterativeLegendreGaussIntegrator;
+import org.apache.commons.math4.legacy.exception.TooManyEvaluationsException;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -26,24 +27,24 @@ import java.util.List;
 public class LogisticGrowth extends PopulationFunction.Abstract implements Loggable {
 
     // Required parameters
-    public final Input<Function> t50Input = new Input<>(
+    public final Input<RealScalar<? extends NonNegativeReal>> t50Input = new Input<>(
             "t50",
             "The time at which the population reaches half of its carrying capacity.",
             Input.Validate.REQUIRED
     );
-    public final Input<Function> nCarryingCapacityInput = new Input<>(
+    public final Input<RealScalar<? extends PositiveReal>> nCarryingCapacityInput = new Input<>(
             "nCarryingCapacity",
             "The carrying capacity of the population.",
             Input.Validate.REQUIRED
     );
-    public final Input<Function> bInput = new Input<>(
+    public final Input<RealScalar<? extends NonNegativeReal>> bInput = new Input<>(
             "b",
             "The logistic growth rate of the population.",
             Input.Validate.REQUIRED
     );
 
     // Optional parameters
-    public final Input<Function> NAInput = new Input<>(
+    public final Input<RealScalar<? extends NonNegativeReal>> NAInput = new Input<>(
             "NA",
             "The ancestral population size. Must be between 0 and nCarryingCapacity.",
             Input.Validate.OPTIONAL
@@ -53,7 +54,7 @@ public class LogisticGrowth extends PopulationFunction.Abstract implements Logga
      * I_na: 0 or 1. If 0 => ignore NA, If 1 => use NA if NA>0.
      * Optional; defaults to 1 if not provided.
      */
-    public final Input<Function> iNaInput = new Input<>(
+    public final Input<RealScalar<? extends NonNegativeReal>> iNaInput = new Input<>(
             "I_na",
             "Indicator for using NA. 0 or 1. If 0 => ignore NA, if 1 => use NA if NA>0.",
             Input.Validate.OPTIONAL
@@ -63,51 +64,9 @@ public class LogisticGrowth extends PopulationFunction.Abstract implements Logga
         // Default constructor
     }
 
-    @Override
-    public void initAndValidate() {
-        // 1) t50 ≥ 0
-        if (t50Input.get() instanceof RealParameter) {
-            RealParameter t50Param = (RealParameter) t50Input.get();
-            t50Param.setBounds(Math.max(0.0, t50Param.getLower()), t50Param.getUpper());
-        }
-        // 2) nCarryingCapacity > 0
-        if (nCarryingCapacityInput.get() instanceof RealParameter) {
-            RealParameter KParam = (RealParameter) nCarryingCapacityInput.get();
-            KParam.setBounds(0.0, Double.POSITIVE_INFINITY);
-        }
-        // 3) b ≥ 0
-        if (bInput.get() instanceof RealParameter) {
-            RealParameter bParam = (RealParameter) bInput.get();
-            bParam.setBounds(Math.max(0.0, bParam.getLower()), bParam.getUpper());
-        }
-        // 4) NA ∈ [0, nCarryingCapacity]
-        if (NAInput.get() instanceof RealParameter) {
-            RealParameter NAParam = (RealParameter) NAInput.get();
-            // We do not strictly know the upper bound from code alone,
-            // but let's attempt to get it from nCarryingCapacity, or fallback to +∞
-            double upper = Double.POSITIVE_INFINITY;
-            if (nCarryingCapacityInput.get() instanceof RealParameter) {
-                RealParameter KParam = (RealParameter) nCarryingCapacityInput.get();
-                // getUpper() might be +∞, so this is a best-effort check
-                if (!Double.isInfinite(KParam.getUpper())) {
-                    upper = KParam.getUpper();
-                }
-            }
-            NAParam.setBounds(0.0, upper);
-        }
-        // 5) iNa ∈ [0,1] if provided
-        if (iNaInput.get() instanceof IntegerParameter) {
-            IntegerParameter iNaParam = (IntegerParameter) iNaInput.get();
-            iNaParam.setInputValue("lower", 0);
-            iNaParam.setInputValue("upper", 1);
-            int currentValue = iNaParam.getValue();
-            if (currentValue < 0) {
-                iNaParam.setValue(0);
-            } else if (currentValue > 1) {
-                iNaParam.setValue(1);
-            }
-        }
-    }
+    // bounds (t50/b >= 0, nCarryingCapacity > 0, 0 <= NA, 0 <= I_na) are now enforced by the
+    // domain (NonNegativeReal / PositiveReal) of whatever param is plugged in; the NA <= nCarryingCapacity
+    // and I_na <= 1 cross-parameter/upper-bound constraints are no longer expressible here
 
     @Override
     public List<String> getParameterIds() {
@@ -132,17 +91,17 @@ public class LogisticGrowth extends PopulationFunction.Abstract implements Logga
 
     /** @return logistic carrying capacity K */
     public double getNCarryingCapacity() {
-        return nCarryingCapacityInput.get().getArrayValue();
+        return nCarryingCapacityInput.get().get();
     }
 
     /** @return logistic growth rate b */
     public double getGrowthRateB() {
-        return bInput.get().getArrayValue();
+        return bInput.get().get();
     }
 
     /** @return logistic midpoint t50 */
     public double getT50() {
-        return t50Input.get().getArrayValue();
+        return t50Input.get().get();
     }
 
     /**
@@ -151,7 +110,7 @@ public class LogisticGrowth extends PopulationFunction.Abstract implements Logga
      */
     public double getRawNA() {
         if (NAInput.get() != null) {
-            return NAInput.get().getArrayValue();
+            return NAInput.get().get();
         }
         return 0.0;
     }
@@ -164,7 +123,7 @@ public class LogisticGrowth extends PopulationFunction.Abstract implements Logga
         if (iNaInput.get() == null) {
             return 1.0;
         }
-        return iNaInput.get().getArrayValue();
+        return iNaInput.get().get();
     }
 
     /**

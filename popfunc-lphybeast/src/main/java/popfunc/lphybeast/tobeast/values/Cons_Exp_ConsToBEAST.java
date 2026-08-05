@@ -1,6 +1,6 @@
 package popfunc.lphybeast.tobeast.values;
 
-import beast.base.inference.parameter.RealParameter;
+import beast.base.spec.type.RealScalar;
 import lphy.base.evolution.coalescent.populationmodel.Cons_Exp_ConsPopulation;
 import lphy.base.evolution.coalescent.populationmodel.Cons_Exp_ConsPopulationFunction;
 import lphy.core.model.Value;
@@ -17,10 +17,10 @@ public class Cons_Exp_ConsToBEAST implements ValueToBEAST<Cons_Exp_ConsPopulatio
         // Get parameters from the LPhy value generator
         Cons_Exp_ConsPopulationFunction gen = (Cons_Exp_ConsPopulationFunction) lphyPopFuncVal.getGenerator();
 
-        RealParameter tauParam = context.getAsRealParameter(gen.getTau());
-        RealParameter rParam = context.getAsRealParameter(gen.getR());
-        RealParameter ncParam = context.getAsRealParameter(gen.getNC());
-        RealParameter xParam = context.getAsRealParameter(gen.getX());  // Use x instead of N0
+        RealScalar<?> tauParam = context.getAsRealScalar(gen.getTau());
+        RealScalar<?> rParam = context.getAsRealScalar(gen.getR());
+        RealScalar<?> ncParam = context.getAsRealScalar(gen.getNC());
+        RealScalar<?> xParam = context.getAsRealScalar(gen.getX());  // Use x instead of N0
 
         // Initialize Cons_Exp_ConsGrowth instance
         Cons_Exp_ConsGrowth beastPopFunc = new Cons_Exp_ConsGrowth();

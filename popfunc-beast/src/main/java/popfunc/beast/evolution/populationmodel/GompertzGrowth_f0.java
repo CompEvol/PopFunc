@@ -1,16 +1,18 @@
 package popfunc.beast.evolution.populationmodel;
 
 import beast.base.core.*;
-import beast.base.evolution.operator.kernel.AdaptableVarianceMultivariateNormalOperator;
 import beast.base.evolution.tree.Tree;
 import beast.base.evolution.tree.coalescent.PopulationFunction;
-import beast.base.inference.operator.UpDownOperator;
-import beast.base.inference.operator.kernel.Transform;
-import beast.base.inference.parameter.IntegerParameter;
-import beast.base.inference.parameter.RealParameter;
-import org.apache.commons.math3.analysis.UnivariateFunction;
-import org.apache.commons.math3.analysis.integration.IterativeLegendreGaussIntegrator;
-import org.apache.commons.math3.exception.TooManyEvaluationsException;
+import beast.base.spec.domain.NonNegativeInt;
+import beast.base.spec.domain.PositiveReal;
+import beast.base.spec.evolution.operator.AdaptableVarianceMultivariateNormalOperator;
+import beast.base.spec.evolution.operator.UpDownOperator;
+import beast.base.spec.inference.operator.Transform;
+import beast.base.spec.type.IntScalar;
+import beast.base.spec.type.RealScalar;
+import org.apache.commons.math4.legacy.analysis.UnivariateFunction;
+import org.apache.commons.math4.legacy.analysis.integration.IterativeLegendreGaussIntegrator;
+import org.apache.commons.math4.legacy.exception.TooManyEvaluationsException;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -29,7 +31,7 @@ public class GompertzGrowth_f0 extends PopulationFunction.Abstract implements Lo
     /**
      * Initial proportion of the carrying capacity.
      */
-    public final Input<Function> f0Input = new Input<>(
+    public final Input<RealScalar<? extends PositiveReal>> f0Input = new Input<>(
             "f0",
             "Initial proportion of the carrying capacity.",
             Input.Validate.REQUIRED
@@ -38,7 +40,7 @@ public class GompertzGrowth_f0 extends PopulationFunction.Abstract implements Lo
     /**
      * Growth rate parameter b, should be >= 0.
      */
-    public final Input<Function> bInput = new Input<>(
+    public final Input<RealScalar<? extends PositiveReal>> bInput = new Input<>(
             "b",
             "Growth rate of the population. Should be greater than 0.",
             Input.Validate.REQUIRED
@@ -47,7 +49,7 @@ public class GompertzGrowth_f0 extends PopulationFunction.Abstract implements Lo
     /**
      * Initial population size N0.
      */
-    public final Input<Function> N0Input = new Input<>(
+    public final Input<RealScalar<? extends PositiveReal>> N0Input = new Input<>(
             "N0",
             "Initial population size.",
             Input.Validate.REQUIRED
@@ -56,7 +58,7 @@ public class GompertzGrowth_f0 extends PopulationFunction.Abstract implements Lo
     /**
      * Optional ancestral population size (NA). If I_na=1 and NA>0, use it in the extended Gompertz formula.
      */
-    public final Input<Function> NAInput = new Input<>(
+    public final Input<RealScalar<? extends PositiveReal>> NAInput = new Input<>(
             "NA",
             "Ancestral population size (baseline). Must be >=0 and <= NInfinity.",
             Input.Validate.OPTIONAL
@@ -65,55 +67,15 @@ public class GompertzGrowth_f0 extends PopulationFunction.Abstract implements Lo
     /**
      * Optional indicator parameter I_na: 0 or 1. If 1 and NA>0, we incorporate NA; otherwise ignore NA.
      */
-    public final Input<IntegerParameter> indicatorParameterInput = new Input<>(
+    public final Input<IntScalar<? extends NonNegativeInt>> indicatorParameterInput = new Input<>(
             "I_na",
             "Indicator parameter: 0 or 1. If 1 and NA>0, the ancestral population size will be used.",
             Input.Validate.OPTIONAL
     );
 
-    @Override
-    public void initAndValidate() {
-        // 1) Ensure f0 >= 0
-        if (f0Input.get() instanceof RealParameter) {
-            RealParameter f0Param = (RealParameter) f0Input.get();
-            f0Param.setBounds(Math.max(0.0, f0Param.getLower()), f0Param.getUpper());
-        }
-
-        // 2) Ensure b >= 0
-        if (bInput.get() instanceof RealParameter) {
-            RealParameter bParam = (RealParameter) bInput.get();
-            bParam.setBounds(0.0, Double.POSITIVE_INFINITY);
-        }
-
-        // 3) Ensure N0 >= 0
-        if (N0Input.get() instanceof RealParameter) {
-            RealParameter N0Param = (RealParameter) N0Input.get();
-            N0Param.setBounds(Math.max(0.0, N0Param.getLower()), N0Param.getUpper());
-        }
-
-        // 4) If NA is provided, ensure 0 <= NA <= NInfinity (where NInfinity = N0/f0)
-        double N0 = getN0();
-        double f0 = getF0();
-        double NInfinity = N0 / f0;  // could be +∞ if f0 is extremely small
-
-        if (NAInput.get() instanceof RealParameter) {
-            RealParameter NAParam = (RealParameter) NAInput.get();
-            NAParam.setBounds(Math.max(0.0, NAParam.getLower()), Math.min(NInfinity, NAParam.getUpper()));
-        }
-
-        // 5) If I_na is provided, clamp it to [0,1].
-        if (indicatorParameterInput.get() != null) {
-            IntegerParameter iNaParam = indicatorParameterInput.get();
-            iNaParam.setInputValue("lower", 0);
-            iNaParam.setInputValue("upper", 1);
-            int currentValue = iNaParam.getValue();
-            if (currentValue < 0) {
-                iNaParam.setValue(0);
-            } else if (currentValue > 1) {
-                iNaParam.setValue(1);
-            }
-        }
-    }
+    // bounds (f0/b/N0 >= 0) are now enforced by the domain (PositiveReal) of whatever param is
+    // plugged in; the NA <= NInfinity and I_na <= 1 cross-parameter/upper-bound constraints are
+    // no longer expressible here
 
     /**
      * Private helper to retrieve I_na (0 or 1). If not provided, defaults to 0.
@@ -122,7 +84,7 @@ public class GompertzGrowth_f0 extends PopulationFunction.Abstract implements Lo
         if (indicatorParameterInput.get() == null) {
             return 0.0;
         }
-        return indicatorParameterInput.get().getValue();
+        return indicatorParameterInput.get().get();
     }
 
     /**
@@ -146,21 +108,21 @@ public class GompertzGrowth_f0 extends PopulationFunction.Abstract implements Lo
      * Returns the initial proportion f0 (must be >0).
      */
     public double getF0() {
-        return f0Input.get().getArrayValue();
+        return f0Input.get().get();
     }
 
     /**
      * Returns the growth rate b.
      */
     public double getGrowthRateB() {
-        return bInput.get().getArrayValue();
+        return bInput.get().get();
     }
 
     /**
      * Returns the initial population size N0.
      */
     public double getN0() {
-        return N0Input.get().getArrayValue();
+        return N0Input.get().get();
     }
 
     /**
@@ -168,7 +130,7 @@ public class GompertzGrowth_f0 extends PopulationFunction.Abstract implements Lo
      */
     private double getRawNA() {
         if (NAInput.get() != null) {
-            return NAInput.get().getArrayValue();
+            return NAInput.get().get();
         }
         return 0.0;
     }

@@ -2,9 +2,13 @@ package popfunc.beast.evolution.populationmodel;
 
 import beast.base.core.*;
 import beast.base.evolution.tree.coalescent.PopulationFunction;
-import beast.base.inference.parameter.IntegerParameter;
-import org.apache.commons.math3.analysis.UnivariateFunction;
-import org.apache.commons.math3.analysis.integration.IterativeLegendreGaussIntegrator;
+import beast.base.spec.domain.NonNegativeInt;
+import beast.base.spec.domain.PositiveReal;
+import beast.base.spec.domain.Real;
+import beast.base.spec.type.IntScalar;
+import beast.base.spec.type.RealScalar;
+import org.apache.commons.math4.legacy.analysis.UnivariateFunction;
+import org.apache.commons.math4.legacy.analysis.integration.IterativeLegendreGaussIntegrator;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -26,35 +30,35 @@ import java.util.List;
 public class ExpansionGrowth extends PopulationFunction.Abstract implements Loggable {
 
     // NA: ancestral size used only if I_na=1 and NA>0
-    public final Input<Function> NAInput = new Input<>(
+    public final Input<RealScalar<? extends PositiveReal>> NAInput = new Input<>(
             "NA",
             "Ancestral population size (only effective if I_na=1 and NA>0).",
             Input.Validate.REQUIRED
     );
 
     // r: exponential growth rate
-    public final Input<Function> rInput = new Input<>(
+    public final Input<RealScalar<? extends PositiveReal>> rInput = new Input<>(
             "r",
             "Exponential growth rate (>0).",
             Input.Validate.REQUIRED
     );
 
     // NC: effective size for [0, x]
-    public final Input<Function> NCInput = new Input<>(
+    public final Input<RealScalar<? extends PositiveReal>> NCInput = new Input<>(
             "NC",
             "Population size for t <= x.",
             Input.Validate.REQUIRED
     );
 
     // x: time boundary where exponential starts
-    public final Input<Function> xInput = new Input<>(
+    public final Input<RealScalar<? extends Real>> xInput = new Input<>(
             "x",
             "Time at which exponential growth begins.",
             Input.Validate.REQUIRED
     );
 
     // I_na: indicator (0 or 1). If 1 and NA>0 => use NA, else ignore NA
-    public final Input<IntegerParameter> I_naInput = new Input<>(
+    public final Input<IntScalar<? extends NonNegativeInt>> I_naInput = new Input<>(
             "I_na",
             "Indicator for using NA (0 or 1).",
             Input.Validate.OPTIONAL
@@ -62,9 +66,9 @@ public class ExpansionGrowth extends PopulationFunction.Abstract implements Logg
 
     @Override
     public void initAndValidate() {
-        double NC = NCInput.get().getArrayValue();
-        double r  = rInput.get().getArrayValue();
-        double NA = NAInput.get().getArrayValue();
+        double NC = NCInput.get().get();
+        double r  = rInput.get().get();
+        double NA = NAInput.get().get();
 
         if (NC <= 0.0) {
             throw new IllegalArgumentException("NC must be > 0.");
@@ -97,7 +101,7 @@ public class ExpansionGrowth extends PopulationFunction.Abstract implements Logg
         if (I_naInput.get() == null) {
             return 0; // default to not using NA
         }
-        return I_naInput.get().getValue();
+        return I_naInput.get().get();
     }
 
     /**
@@ -113,10 +117,10 @@ public class ExpansionGrowth extends PopulationFunction.Abstract implements Logg
             throw new IllegalArgumentException("Time t cannot be negative.");
         }
 
-        final double NA = NAInput.get().getArrayValue();
-        final double r  = rInput.get().getArrayValue();
-        final double NC = NCInput.get().getArrayValue();
-        final double x  = xInput.get().getArrayValue();
+        final double NA = NAInput.get().get();
+        final double r  = rInput.get().get();
+        final double NC = NCInput.get().get();
+        final double x  = xInput.get().get();
         final int iNa   = getI_naValue();
 
         if (t <= x) {
@@ -147,10 +151,10 @@ public class ExpansionGrowth extends PopulationFunction.Abstract implements Logg
             return 0.0;
         }
 
-        final double NA = NAInput.get().getArrayValue();
-        final double r  = rInput.get().getArrayValue();
-        final double NC = NCInput.get().getArrayValue();
-        final double x  = xInput.get().getArrayValue();
+        final double NA = NAInput.get().get();
+        final double r  = rInput.get().get();
+        final double NC = NCInput.get().get();
+        final double x  = xInput.get().get();
         final int iNa   = getI_naValue();
 
         if (t <= x) {
