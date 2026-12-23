@@ -7,8 +7,6 @@ import beast.base.spec.domain.PositiveReal;
 import beast.base.spec.domain.Real;
 import beast.base.spec.type.IntScalar;
 import beast.base.spec.type.RealScalar;
-import org.apache.commons.math4.legacy.analysis.UnivariateFunction;
-import org.apache.commons.math4.legacy.analysis.integration.IterativeLegendreGaussIntegrator;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -25,8 +23,8 @@ import java.util.List;
  * </ul>
  * When the growth rate r = 0, the population size is constant (either N0 if I_na=0 or NA if I_na=1 and NA>0).
  *
- * The class uses a numerical integrator (IterativeLegendreGaussIntegrator) for the intensity calculation if NA is used
- * and the model has no closed-form integral solution.
+ * The intensity is in closed form in both modes. With NA,
+ * ∫(0 to t) du / N(u) = (r t + log(N(t) / N0)) / (r NA).
  */
 @Description("Coalescent intervals for an exponentially growing population with an optional ancestral population size parameter.")
 public class ExponentialGrowth extends PopulationFunction.Abstract implements Loggable {
@@ -132,7 +130,6 @@ public class ExponentialGrowth extends PopulationFunction.Abstract implements Lo
     /**
      * Returns the coalescent intensity at time t:
      * Intensity(t) = ∫(0 to t) (1/N(u)) du.
-     * If NA is used and there's no closed form, perform numerical integration.
      * @param t time
      * @return intensity at time t
      */
@@ -142,17 +139,18 @@ public class ExponentialGrowth extends PopulationFunction.Abstract implements Lo
             return 0.0;
         }
 
-        // If using NA, we may need numerical integration due to the piecewise nature and lack of a closed form.
         if (isUsingNA()) {
-            UnivariateFunction integrand = time -> 1.0 / Math.max(getPopSize(time), 1e-20);
-            IterativeLegendreGaussIntegrator integrator = new IterativeLegendreGaussIntegrator(
-                    5, 1.0e-12, 1.0e-8, 2, 10000
-            );
-            try {
-                return integrator.integrate(Integer.MAX_VALUE, integrand, 0.0, t);
-            } catch (Exception e) {
-                throw new RuntimeException("Numerical integration failed at t = " + t, e);
+            final double r = getGrowthRate();
+            final double N0 = getN0();
+            final double NA = getNA();
+            if (r == 0.0) {
+                // getPopSize is the constant NA at r = 0
+                return t / NA;
             }
+            // N(u) = (N0 - NA) e^{-r u} + NA, so 1/N(u) = e^{r u} / ((N0 - NA) + NA e^{r u}) and
+            // the integral is log(((N0 - NA) + NA e^{r t}) / N0) / (r NA) = (r t + log(N(t) / N0)) / (r NA),
+            // with log(N(t) / N0) = log1p((N0 - NA) (e^{-r t} - 1) / N0)
+            return (r * t + Math.log1p((N0 - NA) * Math.expm1(-r * t) / N0)) / (r * NA);
         } else {
             // If not using NA, we have simpler formulas:
             final double r = getGrowthRate();
