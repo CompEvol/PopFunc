@@ -7,8 +7,6 @@ import beast.base.spec.domain.PositiveReal;
 import beast.base.spec.domain.Real;
 import beast.base.spec.type.IntScalar;
 import beast.base.spec.type.RealScalar;
-import org.apache.commons.math4.legacy.analysis.UnivariateFunction;
-import org.apache.commons.math4.legacy.analysis.integration.IterativeLegendreGaussIntegrator;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
@@ -24,7 +22,7 @@ import java.util.List;
  * If I_na=1 and NA>0, then for t > x:
  *   N(t) = (NC - NA)*exp(-r*(t - x)) + NA
  *
- * This model has no closed-form intensity when NA>0; a numerical integrator is used for t > x.
+ * The intensity is in closed form, with or without NA.
  */
 @Description("Piecewise exponential growth with optional ancestral size (I_na).")
 public class ExpansionGrowth extends PopulationFunction.Abstract implements Loggable {
@@ -143,7 +141,7 @@ public class ExpansionGrowth extends PopulationFunction.Abstract implements Logg
      *   1) from 0->x => x/NC
      *   2) from x->t => depends on whether NA is used
      *      if I_na=0 => closed form
-     *      if I_na=1 => no closed form => numeric integration
+     *      if I_na=1 => closed form: with s = t - x, (r s + log(N(t) / NC)) / (r NA)
      */
     @Override
     public double getIntensity(double t) {
@@ -163,16 +161,11 @@ public class ExpansionGrowth extends PopulationFunction.Abstract implements Logg
             double firstPart = x / NC; // integral from 0->x
 
             if (iNa == 1 && NA > 0.0) {
-                // Numeric integration from x->t: 1 / [(NC-NA)*exp(-r*(u-x)) + NA]
-                UnivariateFunction integrand = timePoint -> 1.0 / ((NC - NA) * Math.exp(-r * (timePoint - x)) + NA);
-                IterativeLegendreGaussIntegrator integrator = new IterativeLegendreGaussIntegrator(
-                        5, 1.0e-12, 1.0e-8, 2, 10000);
-                double secondPart;
-                try {
-                    secondPart = integrator.integrate(Integer.MAX_VALUE, integrand, x, t);
-                } catch (Exception e) {
-                    throw new RuntimeException("Numerical integration failed from x=" + x + " to t=" + t, e);
-                }
+                // ∫ from x to t of 1 / [(NC-NA)*exp(-r*(u-x)) + NA] du, with s = t - x:
+                // log(((NC - NA) + NA e^{r s}) / NC) / (r NA) = (r s + log(N(t) / NC)) / (r NA),
+                // with log(N(t) / NC) = log1p((NC - NA) (e^{-r s} - 1) / NC)
+                final double s = t - x;
+                double secondPart = (r * s + Math.log1p((NC - NA) * Math.expm1(-r * s) / NC)) / (r * NA);
                 return firstPart + secondPart;
             } else {
                 // I_na=0 or NA<=0 => closed form: ∫ 1/[NC e^-r(u-x)] = (exp(r*(u-x)))/(r*NC)
