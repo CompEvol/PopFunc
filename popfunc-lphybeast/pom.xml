@@ -3,18 +3,16 @@
     <parent>
         <groupId>io.github.linguaphylo</groupId>
         <artifactId>popfunc-root</artifactId>
-        <version>0.1.0</version>
+        <version>0.1.0-SNAPSHOT</version>
     </parent>
 
     <name>popfunc-lphybeast</name>
     <description>LPhyBeast bridge for the PopFunc population growth function models</description>
     <artifactId>popfunc-lphybeast</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
 
     <properties>
         <lphy.version>1.8.0-beta1</lphy.version>
         <lphybeast.version>1.4.0-beta1</lphybeast.version>
-        <popfunc.beast.version>0.1.0-SNAPSHOT</popfunc.beast.version>
     </properties>
 
     <dependencies>
@@ -33,7 +31,7 @@
         <dependency>
             <groupId>io.github.linguaphylo</groupId>
             <artifactId>popfunc-beast</artifactId>
-            <version>${popfunc.beast.version}</version>
+            <version>${project.version}</version>
         </dependency>
 
     </dependencies>
@@ -71,6 +69,18 @@
                         --add-reads lphy.beast=ALL-UNNAMED
                     </argLine>
                 </configuration>
+            </plugin>
+            <!-- Sources JAR, required by Maven Central -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-source-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions>
+                    <execution>
+                        <id>attach-sources</id>
+                        <goals><goal>jar-no-fork</goal></goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

@@ -7,11 +7,10 @@
     <parent>
         <groupId>io.github.linguaphylo</groupId>
         <artifactId>popfunc-root</artifactId>
-        <version>0.1.0</version>
+        <version>0.1.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>popfunc-beast</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
 
     <name>popfunc-beast</name>
     <description>BEAST 3 population growth function models (Gompertz, logistic, expansion, stochastic variable selection, etc.)</description>
@@ -21,7 +20,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>25</maven.compiler.release>
 
-        <beast.version>2.8.0-beta7</beast.version>
+        <beast.version>2.8.0-rc5</beast.version>
         <beast.pkg.name>popfunc</beast.pkg.name>
     </properties>
 
